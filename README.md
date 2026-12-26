@@ -12,7 +12,7 @@ Manager, in `Package.swift`:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/noglobeio/noglobe-swift", branch: "main"),
+    .package(url: "https://github.com/noglobeio/noglobe-swift", from: "0.4.0"),
 ],
 targets: [
     .target(name: "App", dependencies: [.product(name: "Noglobe", package: "noglobe-swift")]),
