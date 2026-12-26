@@ -5,6 +5,8 @@ name: Publish
 on:
   push: { branches: [main] }
   pull_request:
+    # edited: pointing a pull request at another branch checks it again.
+    types: [opened, synchronize, reopened, edited]
   workflow_dispatch:
 permissions: { contents: read }
 concurrency: { group: "publish-${{ github.ref }}", cancel-in-progress: false }
@@ -16,7 +18,16 @@ jobs:
       version: ${{ steps.version.outputs.version }}
       publish: ${{ steps.version.outputs.publish }}
     steps:
-      - uses: actions/checkout@v4
+      - name: main takes releases and urgent fixes only
+        if: github.event_name == 'pull_request' && github.base_ref == 'main'
+        env:
+          # As a variable, never inside the script: strangers choose this name.
+          FROM: ${{ github.event.pull_request.head.repo.full_name == github.repository && github.head_ref || 'a fork' }}
+        run: |
+          case "$FROM" in develop | hotfix/*) exit 0;; esac
+          echo "::error::Please open this pull request against develop. main holds what is released."
+          exit 1
+      - uses: actions/checkout@v7
         with: { persist-credentials: false, fetch-depth: 0 }
       - id: version
         run: bash .github/version.sh "$(cat VERSION)" Sources Package.swift
@@ -39,7 +50,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 70
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { persist-credentials: false }
       - env:
           GH_TOKEN: ${{ github.token }}
