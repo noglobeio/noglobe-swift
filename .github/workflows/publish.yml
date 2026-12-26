@@ -31,4 +31,20 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.version.outputs.version }}
-        run: gh release create "v$VERSION" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$VERSION" --generate-notes
+        run: gh release create "v$VERSION" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$VERSION" --generate-notes --latest
+  # What people get who ask for the latest version is this one; on every merge.
+  latest:
+    needs: [version, release]
+    if: ${{ !cancelled() && !failure() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.version.outputs.version }}
+          TRIES: ${{ needs.version.outputs.publish == 'true' && 60 || 2 }}
+        run: |
+          bash .github/latest.sh "$VERSION" "$TRIES" \
+            'gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName'
