@@ -328,6 +328,16 @@ final class ServerTests: XCTestCase {
         let cluster = try await admin.getCluster()
         XCTAssertEqual(cluster.scrub.days, 30)
 
+        // nil: object lock without a default retention, at first and after there was one.
+        try await admin.createBucket(name: "swift-lock", versioning: true)
+        for days in [nil, 1, nil] {
+            try await admin.setBucketObjectLock("swift-lock", default: days.map { .init(mode: "GOVERNANCE", period: $0, years: false) })
+            let lock = try await admin.getBucket("swift-lock")["object_lock"]
+            XCTAssertEqual(lock?["default"]?["period"], days.map { .number(Double($0)) })
+            XCTAssertNotNil(lock?["default"])
+        }
+        try await admin.deleteBucket("swift-lock")
+
         try await admin.request("PUT", "/buckets/\(bucket)/tags", body: ["tags": ["a": "ü"]])
         let buckets = try await admin.request("GET", "/buckets", as: ListBucketsResult.self).buckets
         XCTAssertTrue(buckets.contains { $0.name == bucket })

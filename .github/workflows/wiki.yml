@@ -1,0 +1,29 @@
+# The wiki on GitHub is a copy of docs/wiki: every merge into main brings it up to date.
+# The first page has to be made by hand once, because GitHub creates the wiki with it.
+name: Wiki
+on:
+  push: { branches: [main], paths: [docs/wiki/**, .github/wiki.py, .github/workflows/wiki.yml] }
+  workflow_dispatch:
+permissions: { contents: write }
+concurrency: { group: wiki }
+jobs:
+  wiki:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config --global credential.helper "!f() { echo username=x-access-token; echo \"password=\$GH_TOKEN\"; }; f"
+          if ! git clone -q "https://github.com/$GITHUB_REPOSITORY.wiki.git" wiki; then
+            echo "::warning::There is no wiki yet. Make its first page at https://github.com/$GITHUB_REPOSITORY/wiki, then start this workflow again."; exit 0
+          fi
+          python3 .github/wiki.py wiki
+          cd wiki
+          git add -A
+          git diff --cached --quiet && { echo "the wiki is up to date"; exit 0; }
+          git -c user.name=noglobe -c user.email=noreply@noglobe.io commit -qm "From ${GITHUB_REPOSITORY#*/}@${GITHUB_SHA:0:7}"
+          git push -q

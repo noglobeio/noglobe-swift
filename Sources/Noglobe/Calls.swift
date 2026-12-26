@@ -1182,7 +1182,7 @@ extension NoglobeAdmin {
     }
 
     /// Turn object lock on, or change the default retention.
-    public func setBucketObjectLock(_ bucket: String, `default`: SetBucketObjectLockDefault) async throws {
+    public func setBucketObjectLock(_ bucket: String, `default`: SetBucketObjectLockDefault?) async throws {
         try await callEmpty("PUT", Self.path("/buckets/{bucket}/object-lock", bucket), [], ["default": `default`])
     }
 
