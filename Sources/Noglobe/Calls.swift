@@ -2,66 +2,6 @@
 import Foundation
 
 /// Part of an answer or a request. What the server may leave out is nil.
-public struct Session: Codable, Sendable, Equatable {
-    /// One of ok, mfa_required, mfa_enrollment_required
-    public var status: String
-    public var user: String
-    public var csrfToken: String
-
-    public init(status: String, user: String, csrfToken: String) {
-        self.status = status
-        self.user = user
-        self.csrfToken = csrfToken
-    }
-
-    enum CodingKeys: String, CodingKey {
-        case status = "status"
-        case user = "user"
-        case csrfToken = "csrf_token"
-    }
-}
-
-/// Part of an answer or a request. What the server may leave out is nil.
-public struct SessionInfo: Codable, Sendable, Equatable {
-    public var user: String
-    public var isRoot: Bool
-    /// Actions on users and the deployment, such as iam:CreateUser, that work on at least one resource. Empty until the second factor is done
-    public var permissions: [String]
-    /// One of ok, mfa_required, mfa_enrollment_required
-    public var status: String
-    public var mfaEnrolled: Bool
-    public var hasPassword: Bool
-    public var csrfToken: String
-    /// Unix seconds
-    public var expiresAtUnix: Int
-    public var idleTimeoutSecs: Int
-
-    public init(user: String, isRoot: Bool, permissions: [String], status: String, mfaEnrolled: Bool, hasPassword: Bool, csrfToken: String, expiresAtUnix: Int, idleTimeoutSecs: Int) {
-        self.user = user
-        self.isRoot = isRoot
-        self.permissions = permissions
-        self.status = status
-        self.mfaEnrolled = mfaEnrolled
-        self.hasPassword = hasPassword
-        self.csrfToken = csrfToken
-        self.expiresAtUnix = expiresAtUnix
-        self.idleTimeoutSecs = idleTimeoutSecs
-    }
-
-    enum CodingKeys: String, CodingKey {
-        case user = "user"
-        case isRoot = "is_root"
-        case permissions = "permissions"
-        case status = "status"
-        case mfaEnrolled = "mfa_enrolled"
-        case hasPassword = "has_password"
-        case csrfToken = "csrf_token"
-        case expiresAtUnix = "expires_at_unix"
-        case idleTimeoutSecs = "idle_timeout_secs"
-    }
-}
-
-/// Part of an answer or a request. What the server may leave out is nil.
 public struct AccessKey: Codable, Sendable, Equatable {
     public var accessKeyId: String
     public var owner: String
@@ -851,41 +791,6 @@ public struct ClusterRebalance: Codable, Sendable, Equatable {
 }
 
 /// Part of an answer or a request. What the server may leave out is nil.
-public struct StartMfaEnrollmentResult: Codable, Sendable, Equatable {
-    public var secret: String
-    public var otpauthUri: String
-    public var enrollmentToken: String
-
-    public init(secret: String, otpauthUri: String, enrollmentToken: String) {
-        self.secret = secret
-        self.otpauthUri = otpauthUri
-        self.enrollmentToken = enrollmentToken
-    }
-
-    enum CodingKeys: String, CodingKey {
-        case secret = "secret"
-        case otpauthUri = "otpauth_uri"
-        case enrollmentToken = "enrollment_token"
-    }
-}
-
-/// Part of an answer or a request. What the server may leave out is nil.
-public struct FinishMfaEnrollmentResult: Codable, Sendable, Equatable {
-    public var status: String
-    public var recoveryCodes: [String]
-
-    public init(status: String, recoveryCodes: [String]) {
-        self.status = status
-        self.recoveryCodes = recoveryCodes
-    }
-
-    enum CodingKeys: String, CodingKey {
-        case status = "status"
-        case recoveryCodes = "recovery_codes"
-    }
-}
-
-/// Part of an answer or a request. What the server may leave out is nil.
 public struct ListBucketsResult: Codable, Sendable, Equatable {
     public var buckets: [Bucket]
     public var canCreate: Bool
@@ -1109,7 +1014,7 @@ public struct GetSharingResultPublic: Codable, Sendable, Equatable {
 }
 
 /// Part of an answer or a request. What the server may leave out is nil.
-public struct SetPublicResult: Codable, Sendable, Equatable {
+public struct SetPublicAccessResult: Codable, Sendable, Equatable {
     public var address: String
 
     public init(address: String) {
@@ -1122,70 +1027,18 @@ public struct SetPublicResult: Codable, Sendable, Equatable {
 }
 
 /// Part of an answer or a request. What the server may leave out is nil.
-public struct PutObjectResult: Codable, Sendable, Equatable {
-    public var etag: String
+public struct DeleteObjectsResult: Codable, Sendable, Equatable {
+    public var deleted: Int
+    public var more: Bool
 
-    public init(etag: String) {
-        self.etag = etag
+    public init(deleted: Int, more: Bool) {
+        self.deleted = deleted
+        self.more = more
     }
 
     enum CodingKeys: String, CodingKey {
-        case etag = "etag"
-    }
-}
-
-/// Part of an answer or a request. What the server may leave out is nil.
-public struct BeginUploadResult: Codable, Sendable, Equatable {
-    public var id: String
-
-    public init(id: String) {
-        self.id = id
-    }
-
-    enum CodingKeys: String, CodingKey {
-        case id = "id"
-    }
-}
-
-/// Part of an answer or a request. What the server may leave out is nil.
-public struct UploadPartResult: Codable, Sendable, Equatable {
-    public var etag: String
-
-    public init(etag: String) {
-        self.etag = etag
-    }
-
-    enum CodingKeys: String, CodingKey {
-        case etag = "etag"
-    }
-}
-
-/// Part of an answer or a request. What the server may leave out is nil.
-public struct CompleteUploadPart: Codable, Sendable, Equatable {
-    public var part: Int
-    public var etag: String
-
-    public init(part: Int, etag: String) {
-        self.part = part
-        self.etag = etag
-    }
-
-    enum CodingKeys: String, CodingKey {
-        case part = "part"
-        case etag = "etag"
-    }
-}
-
-/// Part of an answer or a request. What the server may leave out is nil.
-public struct CompleteUploadResult: Codable, Sendable, Equatable {
-    public var etag: String
-
-    public init(etag: String) {
-        self.etag = etag
-    }
-
-    enum CodingKeys: String, CodingKey {
-        case etag = "etag"
+        case deleted = "deleted"
+        case more = "more"
     }
 }
 
@@ -1203,7 +1056,7 @@ public struct ListUsersResult: Codable, Sendable, Equatable {
 }
 
 /// Part of an answer or a request. What the server may leave out is nil.
-public struct ListUserKeysResult: Codable, Sendable, Equatable {
+public struct ListUserAccessKeysResult: Codable, Sendable, Equatable {
     public var accessKeys: [AccessKey]
 
     public init(accessKeys: [AccessKey]) {
@@ -1229,7 +1082,7 @@ public struct ListGroupsResult: Codable, Sendable, Equatable {
 }
 
 /// Part of an answer or a request. What the server may leave out is nil.
-public struct CheckPolicyResult: Codable, Sendable, Equatable {
+public struct ValidatePolicyResult: Codable, Sendable, Equatable {
     public var valid: Bool
     public var path: String?
     public var message: String?
@@ -1248,7 +1101,7 @@ public struct CheckPolicyResult: Codable, Sendable, Equatable {
 }
 
 /// Part of an answer or a request. What the server may leave out is nil.
-public struct SimulateResult: Codable, Sendable, Equatable {
+public struct SimulatePolicyResult: Codable, Sendable, Equatable {
     public var allowed: Bool
     public var reason: String
     public var matched: [JSONValue]
@@ -1267,7 +1120,7 @@ public struct SimulateResult: Codable, Sendable, Equatable {
 }
 
 /// Part of an answer or a request. What the server may leave out is nil.
-public struct ListAllKeysResult: Codable, Sendable, Equatable {
+public struct ListAccessKeysResult: Codable, Sendable, Equatable {
     public var keys: [AccessKey]
 
     public init(keys: [AccessKey]) {
@@ -1279,36 +1132,7 @@ public struct ListAllKeysResult: Codable, Sendable, Equatable {
     }
 }
 
-extension Noglobe {
-    /// Begin two-factor enrollment.
-    @discardableResult
-    public func startMfaEnrollment(currentPassword: String? = nil) async throws -> StartMfaEnrollmentResult {
-        try await call("POST", "/auth/mfa/enroll/start", [], ["current_password": currentPassword])
-    }
-
-    /// Confirm two-factor enrollment.
-    @discardableResult
-    public func finishMfaEnrollment(enrollmentToken: String, code: String) async throws -> FinishMfaEnrollmentResult {
-        try await call("POST", "/auth/mfa/enroll/finish", [], ["enrollment_token": enrollmentToken, "code": code])
-    }
-
-    /// Who is signed in, and what they may administer.
-    @discardableResult
-    public func getSession() async throws -> SessionInfo {
-        try await call("GET", "/auth/session", [], nil)
-    }
-
-    /// Change your password.
-    public func changePassword(currentPassword: String, newPassword: String) async throws {
-        try await callEmpty("POST", "/auth/password", [], ["current_password": currentPassword, "new_password": newPassword])
-    }
-
-    /// Providers offered on the sign-in page.
-    @discardableResult
-    public func listSignInProviders() async throws -> JSONValue {
-        try await call("GET", "/auth/providers", [], nil)
-    }
-
+extension NoglobeAdmin {
     /// List buckets.
     @discardableResult
     public func listBuckets() async throws -> ListBucketsResult {
@@ -1338,7 +1162,7 @@ extension Noglobe {
     }
 
     /// Replace the bucket policy.
-    public func putBucketPolicy(_ bucket: String, document: String) async throws {
+    public func setBucketPolicy(_ bucket: String, document: String) async throws {
         try await callEmpty("PUT", Self.path("/buckets/{bucket}/policy", bucket), [], ["document": document])
     }
 
@@ -1369,17 +1193,17 @@ extension Noglobe {
     }
 
     /// Replace the lifecycle rules; an empty list removes them.
-    public func putBucketLifecycle(_ bucket: String, rules: [LifecycleRule]) async throws {
+    public func setBucketLifecycle(_ bucket: String, rules: [LifecycleRule]) async throws {
         try await callEmpty("PUT", Self.path("/buckets/{bucket}/lifecycle", bucket), [], ["rules": rules])
     }
 
     /// Replace the tags of a bucket.
-    public func putBucketTags(_ bucket: String, tags: [String: String]) async throws {
+    public func setBucketTags(_ bucket: String, tags: [String: String]) async throws {
         try await callEmpty("PUT", Self.path("/buckets/{bucket}/tags", bucket), [], ["tags": tags])
     }
 
     /// Replace the rules for web pages of other origins; an empty list removes them.
-    public func putBucketCors(_ bucket: String, rules: [CorsRule]) async throws {
+    public func setBucketCors(_ bucket: String, rules: [CorsRule]) async throws {
         try await callEmpty("PUT", Self.path("/buckets/{bucket}/cors", bucket), [], ["rules": rules])
     }
 
@@ -1390,7 +1214,7 @@ extension Noglobe {
     }
 
     /// Replace the notification rules; the field queue is ignored.
-    public func putBucketNotifications(_ bucket: String, rules: [NotificationRule]) async throws {
+    public func setBucketNotifications(_ bucket: String, rules: [NotificationRule]) async throws {
         try await callEmpty("PUT", Self.path("/buckets/{bucket}/notifications", bucket), [], ["rules": rules])
     }
 
@@ -1401,7 +1225,7 @@ extension Noglobe {
     }
 
     /// Replace the replication rules; the field queue is ignored.
-    public func putBucketReplication(_ bucket: String, rules: [ReplicationRule]) async throws {
+    public func setBucketReplication(_ bucket: String, rules: [ReplicationRule]) async throws {
         try await callEmpty("PUT", Self.path("/buckets/{bucket}/replication", bucket), [], ["rules": rules])
     }
 
@@ -1422,7 +1246,7 @@ extension Noglobe {
     }
 
     /// Change a target.
-    public func putTarget(_ target: String, kind: String, url: String, region: String? = nil, accessKey: String? = nil, secret: String? = nil, ca: String? = nil) async throws {
+    public func updateTarget(_ target: String, kind: String, url: String, region: String? = nil, accessKey: String? = nil, secret: String? = nil, ca: String? = nil) async throws {
         try await callEmpty("PUT", Self.path("/admin/targets/{name}", target), [], ["kind": kind, "url": url, "region": region, "access_key": accessKey, "secret": secret, "ca": ca])
     }
 
@@ -1438,7 +1262,7 @@ extension Noglobe {
     }
 
     /// Replace the tags of an object.
-    public func putObjectTags(_ bucket: String, key: String, tags: [String: String]) async throws {
+    public func setObjectTags(_ bucket: String, key: String, tags: [String: String]) async throws {
         try await callEmpty("PUT", Self.path("/buckets/{bucket}/object/tags", bucket), [("key", "\(key)")], ["tags": tags])
     }
 
@@ -1460,14 +1284,8 @@ extension Noglobe {
     }
 
     /// Bring a deleted object back.
-    public func undeleteObject(_ bucket: String, key: String, id: String) async throws {
+    public func restoreDeletedObject(_ bucket: String, key: String, id: String) async throws {
         try await callEmpty("POST", Self.path("/buckets/{bucket}/undelete", bucket), [], ["key": key, "id": id])
-    }
-
-    /// List one folder level.
-    @discardableResult
-    public func listObjects(_ bucket: String, prefix: String? = nil, after: String? = nil) async throws -> JSONValue {
-        try await call("GET", Self.path("/buckets/{bucket}/objects", bucket), [("prefix", prefix.map { "\($0)" }), ("after", after.map { "\($0)" })], nil)
     }
 
     /// What people without an account can read.
@@ -1478,71 +1296,36 @@ extension Noglobe {
 
     /// Make an object, a folder or the bucket public or private.
     @discardableResult
-    public func setPublic(_ bucket: String, path: String, `public`: Bool) async throws -> SetPublicResult {
+    public func setPublicAccess(_ bucket: String, path: String, `public`: Bool) async throws -> SetPublicAccessResult {
         try await call("PUT", Self.path("/buckets/{bucket}/sharing/public", bucket), [], ["path": path, "public": `public`])
     }
 
     /// Create a link to an object.
     @discardableResult
-    public func createLink(_ bucket: String, key: String, seconds: Int, download: Bool) async throws -> Link {
+    public func createShareLink(_ bucket: String, key: String, seconds: Int, download: Bool) async throws -> Link {
         try await call("POST", Self.path("/buckets/{bucket}/sharing/links", bucket), [], ["key": key, "seconds": seconds, "download": download])
     }
 
     /// End a link.
-    public func endLink(_ bucket: String, id: String) async throws {
+    public func deleteShareLink(_ bucket: String, id: String) async throws {
         try await callEmpty("DELETE", Self.path("/buckets/{bucket}/sharing/links", bucket), [("id", "\(id)")], nil)
     }
 
-    /// Details of an object.
+    /// Delete up to 1000 keys, or a folder: repeat it while more is true.
     @discardableResult
-    public func getObjectDetails(_ bucket: String, key: String) async throws -> JSONValue {
-        try await call("GET", Self.path("/buckets/{bucket}/object", bucket), [("key", "\(key)")], nil)
-    }
-
-    /// Upload an object (the body is its content).
-    @discardableResult
-    public func putObject(_ bucket: String, data: Payload, key: String, overwrite: Bool? = nil) async throws -> PutObjectResult {
-        try await upload("PUT", Self.path("/buckets/{bucket}/object", bucket), [("key", "\(key)"), ("overwrite", overwrite.map { "\($0)" })], data)
-    }
-
-    /// Download an object.
-    /// The result is a temporary file: move or delete it.
-    public func getObject(_ bucket: String, key: String, version: String? = nil) async throws -> URL {
-        try await download("GET", Self.path("/buckets/{bucket}/download", bucket), [("key", "\(key)"), ("version", version.map { "\($0)" })])
-    }
-
-    /// Delete keys or a whole prefix, up to 500 objects per call.
-    public func deleteObjects(_ bucket: String, keys: [String]? = nil, prefix: String? = nil) async throws {
-        try await callEmpty("POST", Self.path("/buckets/{bucket}/delete", bucket), [], ["keys": keys, "prefix": prefix])
+    public func deleteObjects(_ bucket: String, keys: [String]? = nil, prefix: String? = nil) async throws -> DeleteObjectsResult {
+        try await call("POST", Self.path("/buckets/{bucket}/delete", bucket), [], ["keys": keys, "prefix": prefix])
     }
 
     /// Unfinished multipart uploads.
     @discardableResult
-    public func listUploads(_ bucket: String) async throws -> JSONValue {
+    public func listUnfinishedUploads(_ bucket: String) async throws -> JSONValue {
         try await call("GET", Self.path("/buckets/{bucket}/uploads", bucket), [], nil)
-    }
-
-    /// Begin to upload a large object in parts.
-    @discardableResult
-    public func beginUpload(_ bucket: String, key: String, contentType: String? = nil, overwrite: Bool? = nil) async throws -> BeginUploadResult {
-        try await call("POST", Self.path("/buckets/{bucket}/uploads", bucket), [], ["key": key, "content_type": contentType, "overwrite": overwrite])
     }
 
     /// Abort a multipart upload.
     public func abortUpload(_ bucket: String, key: String, id: String) async throws {
         try await callEmpty("DELETE", Self.path("/buckets/{bucket}/uploads", bucket), [("key", "\(key)"), ("id", "\(id)")], nil)
-    }
-
-    /// Upload one part (the body is its content): 5 MiB to 5 GiB, the last may be smaller.
-    @discardableResult
-    public func uploadPart(_ bucket: String, data: Payload, key: String, id: String, part: Int) async throws -> UploadPartResult {
-        try await upload("PUT", Self.path("/buckets/{bucket}/uploads/part", bucket), [("key", "\(key)"), ("id", "\(id)"), ("part", "\(part)")], data)
-    }
-
-    /// Make an object of the parts.
-    @discardableResult
-    public func completeUpload(_ bucket: String, key: String, id: String, parts: [CompleteUploadPart], overwrite: Bool? = nil) async throws -> CompleteUploadResult {
-        try await call("POST", Self.path("/buckets/{bucket}/uploads/complete", bucket), [], ["key": key, "id": id, "parts": parts, "overwrite": overwrite])
     }
 
     /// List users.
@@ -1599,29 +1382,29 @@ extension Noglobe {
     }
 
     /// End a session.
-    public func endSession(_ sessionId: String) async throws {
+    public func deleteSession(_ sessionId: String) async throws {
         try await callEmpty("DELETE", Self.path("/iam/sessions/{id}", sessionId), [], nil)
     }
 
     /// List a user's access keys.
     @discardableResult
-    public func listUserKeys(_ user: String) async throws -> ListUserKeysResult {
+    public func listUserAccessKeys(_ user: String) async throws -> ListUserAccessKeysResult {
         try await call("GET", Self.path("/iam/users/{name}/keys", user), [], nil)
     }
 
     /// Create an access key or service account.
     @discardableResult
-    public func createKey(_ user: String, description: String? = nil, expiresInDays: Int? = nil, policy: String? = nil) async throws -> NewAccessKey {
+    public func createAccessKey(_ user: String, description: String? = nil, expiresInDays: Int? = nil, policy: String? = nil) async throws -> NewAccessKey {
         try await call("POST", Self.path("/iam/users/{name}/keys", user), [], ["description": description, "expires_in_days": expiresInDays, "policy": policy])
     }
 
     /// Enable or disable a key.
-    public func setKeyStatus(_ keyId: String, status: String) async throws {
+    public func setAccessKeyStatus(_ keyId: String, status: String) async throws {
         try await callEmpty("POST", Self.path("/iam/keys/{id}/status", keyId), [], ["status": status])
     }
 
     /// Delete a key.
-    public func deleteKey(_ keyId: String) async throws {
+    public func deleteAccessKey(_ keyId: String) async throws {
         try await callEmpty("DELETE", Self.path("/iam/keys/{id}", keyId), [], nil)
     }
 
@@ -1674,7 +1457,7 @@ extension Noglobe {
     }
 
     /// Create or change a policy.
-    public func putPolicy(name: String, document: String) async throws {
+    public func setPolicy(name: String, document: String) async throws {
         try await callEmpty("POST", "/iam/policies", [], ["name": name, "document": document])
     }
 
@@ -1691,7 +1474,7 @@ extension Noglobe {
 
     /// Check a document without saving.
     @discardableResult
-    public func checkPolicy(document: String) async throws -> CheckPolicyResult {
+    public func validatePolicy(document: String) async throws -> ValidatePolicyResult {
         try await call("POST", "/iam/policy-check", [], ["document": document])
     }
 
@@ -1703,7 +1486,7 @@ extension Noglobe {
 
     /// Would this request be allowed?.
     @discardableResult
-    public func simulate(user: String, action: String, resource: String, context: [String: [String]]? = nil) async throws -> SimulateResult {
+    public func simulatePolicy(user: String, action: String, resource: String, context: [String: [String]]? = nil) async throws -> SimulatePolicyResult {
         try await call("POST", "/iam/simulate", [], ["user": user, "action": action, "resource": resource, "context": context])
     }
 
@@ -1725,7 +1508,7 @@ extension Noglobe {
     }
 
     /// Change a provider.
-    public func putIdentityProvider(_ provider: String, displayName: String, enabled: Bool, issuer: String, clientId: String, scopes: [String], usernameClaim: String, createUsers: Bool, id: String? = nil, clientSecret: String? = nil, groupsClaim: String? = nil, groupMappings: [String: [String]]? = nil, defaultGroups: [String]? = nil, removeClientSecret: Bool? = nil) async throws {
+    public func updateIdentityProvider(_ provider: String, displayName: String, enabled: Bool, issuer: String, clientId: String, scopes: [String], usernameClaim: String, createUsers: Bool, id: String? = nil, clientSecret: String? = nil, groupsClaim: String? = nil, groupMappings: [String: [String]]? = nil, defaultGroups: [String]? = nil, removeClientSecret: Bool? = nil) async throws {
         try await callEmpty("PUT", Self.path("/iam/identity-providers/{id}", provider), [], ["display_name": displayName, "enabled": enabled, "issuer": issuer, "client_id": clientId, "scopes": scopes, "username_claim": usernameClaim, "create_users": createUsers, "id": id, "client_secret": clientSecret, "groups_claim": groupsClaim, "group_mappings": groupMappings, "default_groups": defaultGroups, "remove_client_secret": removeClientSecret])
     }
 
@@ -1747,13 +1530,13 @@ extension Noglobe {
 
     /// Every access key.
     @discardableResult
-    public func listAllKeys() async throws -> ListAllKeysResult {
+    public func listAccessKeys() async throws -> ListAccessKeysResult {
         try await call("GET", "/security/keys", [], nil)
     }
 
     /// Every open session.
     @discardableResult
-    public func listAllSessions() async throws -> JSONValue {
+    public func listSessions() async throws -> JSONValue {
         try await call("GET", "/security/sessions", [], nil)
     }
 
@@ -1780,12 +1563,12 @@ extension Noglobe {
     }
 
     /// Check all stored data now.
-    public func checkDisks() async throws {
+    public func startDiskCheck() async throws {
         try await callEmpty("POST", "/cluster/scrub", [], nil)
     }
 
     /// Start or stop moving data to disks and nodes that were added.
-    public func rebalance(running: Bool) async throws {
+    public func setRebalancing(running: Bool) async throws {
         try await callEmpty("POST", "/cluster/rebalance", [], ["running": running])
     }
 }
