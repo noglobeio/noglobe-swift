@@ -110,7 +110,8 @@ public struct NoglobeClient: Sendable {
             query: downloadAs.map { ["response-content-disposition": attachment(named: $0)] } ?? [:], at: now)
     }
 
-    /// A link that takes one `PUT` with the content.
+    /// A link that takes the content with a `PUT`. Until it ends it can be used again, and
+    /// replaces the file then.
     ///
     /// - Parameter expiresIn: 1 second to 7 days.
     public func createUploadLink(bucket: String, key: String, expiresIn: Lifetime) throws -> URL {
