@@ -18,6 +18,17 @@ final class OfflineTests: XCTestCase {
         XCTAssertEqual(link.absoluteString, "https://files.example.com/statements/2026/m%C3%BC%C5%9Ft%C9%99ri%201.pdf?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIAIOSFODNN7EXAMPLE%2F20260102%2Fus-east-1%2Fs3%2Faws4_request&X-Amz-Date=20260102T030405Z&X-Amz-Expires=2592000&X-Amz-SignedHeaders=host&response-content-disposition=attachment%3B%20filename%3D%22__xar__.pdf%22%3B%20filename%2A%3DUTF-8%27%27%25C3%2587%25C4%25B1xar%25C4%25B1%25C5%259F.pdf&X-Amz-Signature=2a96a70f4aaf81b8a3c3b0c5d7ccce5a92e4a89adb530f809b3f569c6b3af828")
     }
 
+    func testUploadForm() throws {
+        let form = try example.createUploadForm(
+            bucket: "uploads",
+            options: UploadFormOptions(keyPrefix: "customer-42/", maxBytes: 1_048_576, expiresIn: .days(1), contentType: "image/png"),
+            now: Date(timeIntervalSince1970: 1_767_323_045))
+        XCTAssertEqual(form.url.absoluteString, "https://files.example.com/uploads")
+        XCTAssertEqual(form.fields["key"], "customer-42/${filename}")
+        XCTAssertEqual(form.fields["x-amz-signature"], "ea030c09f68528e65da521417c7b703e6a972bb0e9c274eccc199316632cb806")
+        XCTAssertFalse(form.fields.values.contains { $0.contains("EXAMPLEKEY") })
+    }
+
     func testSecretIsNotPrinted() throws {
         let admin = try NoglobeAdmin(endpoint: "https://files.example.com", accessKey: "a", secretKey: "EXAMPLEKEY")
         let printed: [Any] = [example, admin, example.list(bucket: "photos")]
@@ -244,6 +255,21 @@ final class ServerTests: XCTestCase {
         XCTAssertEqual((stored as? HTTPURLResponse)?.statusCode, 200)
         let sent = try await client.download(bucket: bucket, key: "from-browser.txt")
         XCTAssertEqual(sent, Data("sent".utf8))
+
+        let form = try client.createUploadForm(bucket: bucket, options: UploadFormOptions(keyPrefix: "forms/", maxBytes: 1 << 20, contentType: "text/plain"))
+        let boundary = "----noglobe-swift-test"
+        var postBody = Data()
+        for (name, value) in form.fields {
+            postBody.append(Data("--\(boundary)\r\nContent-Disposition: form-data; name=\"\(name)\"\r\n\r\n\(value)\r\n".utf8))
+        }
+        postBody.append(Data("--\(boundary)\r\nContent-Disposition: form-data; name=\"file\"; filename=\"note.txt\"\r\nContent-Type: text/plain\r\n\r\nswift browser upload\r\n--\(boundary)--\r\n".utf8))
+        var post = URLRequest(url: form.url)
+        post.httpMethod = "POST"
+        post.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
+        let (_, posted) = try await URLSession.shared.upload(for: post, from: postBody)
+        XCTAssertEqual((posted as? HTTPURLResponse)?.statusCode, 204)
+        let uploaded = try await client.download(bucket: bucket, key: "forms/note.txt")
+        XCTAssertEqual(uploaded, Data("swift browser upload".utf8))
 
         let wrong = try makeClient(secretKey: "wrong")
         await fails("AccessDenied", 403) { _ = try await wrong.getInfo(bucket: bucket, key: "statement.pdf") }

@@ -56,4 +56,61 @@ struct Signer: Sendable {
         format.formatOptions = [.withYear, .withMonth, .withDay, .withTime, .withTimeZone]
         return format.string(from: Date(timeIntervalSince1970: time.timeIntervalSince1970.rounded(.down)))
     }
+
+    /// The signed fields of a browser POST upload form.
+    func uploadFields(bucket: String, keyPrefix: String, maxBytes: Int?, seconds: Int, contentType: String?, at time: Date) -> [String: String] {
+        let date = Self.text(time)
+        let expiration = Self.iso(time.addingTimeInterval(TimeInterval(seconds)))
+        var conditions = "{\"bucket\":\(Self.jsonString(bucket))},[\"starts-with\",\"$key\",\(Self.jsonString(keyPrefix))]"
+        if let maxBytes {
+            conditions += ",[\"content-length-range\",0,\(maxBytes)]"
+        }
+        if let contentType {
+            conditions += ",{\"Content-Type\":\(Self.jsonString(contentType))}"
+        }
+        let json = "{\"expiration\":\(Self.jsonString(expiration)),\"conditions\":[\(conditions)]}"
+        let policy = Data(json.utf8).base64EncodedString()
+        let key = scope(date).components(separatedBy: "/").reduce(Array("AWS4\(secretKey)".utf8), hmac)
+        let signature = hex(hmac(key, policy))
+        var fields = [
+            "key": "\(keyPrefix)${filename}",
+            "x-amz-algorithm": "AWS4-HMAC-SHA256",
+            "x-amz-credential": "\(accessKey)/\(scope(date))",
+            "x-amz-date": date,
+            "policy": policy,
+            "x-amz-signature": signature,
+        ]
+        if let contentType {
+            fields["Content-Type"] = contentType
+        }
+        return fields
+    }
+
+    /// `2026-01-03T03:04:05Z`.
+    private static func iso(_ time: Date) -> String {
+        let format = ISO8601DateFormatter()
+        format.formatOptions = [.withInternetDateTime]
+        return format.string(from: Date(timeIntervalSince1970: time.timeIntervalSince1970.rounded(.down)))
+    }
+
+    private static func jsonString(_ s: String) -> String {
+        var out = "\""
+        for scalar in s.unicodeScalars {
+            switch scalar {
+            case "\"": out += "\\\""
+            case "\\": out += "\\\\"
+            case "\n": out += "\\n"
+            case "\r": out += "\\r"
+            case "\t": out += "\\t"
+            default:
+                if scalar.value < 0x20 {
+                    out += String(format: "\\u%04x", scalar.value)
+                } else {
+                    out.unicodeScalars.append(scalar)
+                }
+            }
+        }
+        out += "\""
+        return out
+    }
 }
