@@ -119,6 +119,28 @@ public struct NoglobeClient: Sendable {
             "PUT", objectPath(bucket, key), on: publicOrigin, expiresIn: expiresIn.checked(1...7 * 86400), query: [:], at: Date())
     }
 
+    /// A signed HTML form for a browser to POST a file straight to `bucket`, without the access
+    /// key reaching the browser. Unlike ``createUploadLink(bucket:key:expiresIn:)`` it carries a
+    /// POST policy that limits the key prefix, the size and the content type. It does not ask the
+    /// server. Render ``UploadForm/url`` as the form action with `method=post` and
+    /// `enctype=multipart/form-data`, ``UploadForm/fields`` as hidden inputs, and
+    /// `<input type=file name=file>` last.
+    public func createUploadForm(bucket: String, options: UploadFormOptions = .init()) throws -> UploadForm {
+        try createUploadForm(bucket: bucket, options: options, now: Date())
+    }
+
+    func createUploadForm(bucket: String, options: UploadFormOptions, now: Date) throws -> UploadForm {
+        let path = try bucketPath(bucket)
+        let seconds = Int(try options.expiresIn.checked(1...7 * 86400)) ?? 3600
+        let fields = connection.signer.uploadFields(
+            bucket: bucket, keyPrefix: options.keyPrefix, maxBytes: options.maxBytes,
+            seconds: seconds, contentType: options.contentType, at: now)
+        guard let url = URL(string: "\(publicOrigin.address)\(path)") else {
+            throw NoglobeError.argument("the bucket makes no valid address")
+        }
+        return UploadForm(url: url, fields: fields)
+    }
+
     private func upload(
         _ body: Request.Body, _ bucket: String, _ key: String,
         _ type: String?, _ metadata: [String: String], _ expiresIn: Lifetime?, _ overwrite: Bool
@@ -205,4 +227,31 @@ extension ObjectList: CustomStringConvertible, CustomDebugStringConvertible, Cus
     public var description: String { "ObjectList(\(bucket)/\(prefix))" }
     public var debugDescription: String { description }
     public var customMirror: Mirror { Mirror(self, children: ["bucket": bucket, "prefix": prefix]) }
+}
+
+/// Options for ``NoglobeClient/createUploadForm(bucket:options:)``.
+public struct UploadFormOptions: Sendable {
+    /// The allowed key prefix; the stored key is this followed by the uploaded file's name.
+    public var keyPrefix: String
+    /// The largest upload in bytes, if any.
+    public var maxBytes: Int?
+    /// How long the form is valid, 1 second to 7 days.
+    public var expiresIn: Lifetime
+    /// The required `Content-Type`, if any.
+    public var contentType: String?
+
+    public init(keyPrefix: String = "", maxBytes: Int? = nil, expiresIn: Lifetime = .hours(1), contentType: String? = nil) {
+        self.keyPrefix = keyPrefix
+        self.maxBytes = maxBytes
+        self.expiresIn = expiresIn
+        self.contentType = contentType
+    }
+}
+
+/// A signed browser upload form; see ``NoglobeClient/createUploadForm(bucket:options:)``.
+public struct UploadForm: Sendable {
+    /// The form action.
+    public let url: URL
+    /// The hidden inputs to render before `<input type=file name=file>`.
+    public let fields: [String: String]
 }
